@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  workflow_call: # เพื่อให้ไฟล์ deploy.yml เรียกใช้ได้
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    
+    # ถ้า Go ของคุณต้องใช้ Database ในการ Test ให้เปิดส่วน services นี้
+    services:
+      postgres: # สร้าง Container ของ Postgres ขึ้นมาในระหว่างที่รัน Job นี้
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: engiadvisory
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: 1234
+        ports:
+          - 5432:5432 # เปิดพอร์ต 5432 ให้โค้ด Go เข้ามาคุยได้
+        options: >- # ส่วนนี้คือการเช็คว่า DB พร้อมใช้งานหรือยัง (Health Check)
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps: # ลำดับขั้นตอนการ Test 
+      - uses: actions/checkout@v4 # 1. ดึงโค้ดลงมา
+
+      - name: Set up Go # 2. ติดตั้งภาษา Go ลงในเครื่องจำลอง
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+          cache-dependency-path: backend/go.sum # จดจำ Library เพื่อความเร็วในครั้งถัดไป
+
+      - name: Install dependencies # 3. ดาวน์โหลด Library ของ Go ทั้งหมด
+        run: cd backend && go mod download
+
+      - name: Run Go Tests # 4. สั่งรันคำสั่ง Test จริงๆ
+        run: cd backend && go test ./test/... -v # รันไฟล์ test ทั้งหมดในโฟลเดอร์ backend/test
+        env: # ส่งค่าตัวแปรให้โค้ด Go รู้ว่าจะต้องไปต่อกับ DB ตัวไหน
+          # ตัวอย่าง Env สำหรับต่อ DB ตอน Test
+          DB_HOST: localhost # ต่อกับ DB จำลองที่สร้างไว้ข้างบน
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASSWORD: 1234
+          DB_NAME: engiadvisory

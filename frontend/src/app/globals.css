@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* ตรวจสอบว่าบรรทัดนี้ชี้ไปที่ตัวแปรเดียวกับใน layout.tsx */
+  --font-sans: var(--font-kanit); 
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  /* แก้จาก 'Kanit' เป็น var(--font-kanit) */
+  font-family: var(--font-kanit), sans-serif !important;
+}
+
+select,
+DatePicker,
+option,
+.ant-select-selector, 
+.ant-select-item-option-content, 
+.ant-select-selection-search-input,
+.ant-picker { 
+  font-family: var(--font-kanit), sans-serif !important; 
+}
+
+@layer base {
+  /* ลบพื้น autofill ของ Chrome / Safari */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    @apply bg-transparent text-gray-700;
+    -webkit-box-shadow: 0 0 0px 1000px transparent inset !important;
+    box-shadow: 0 0 0px 1000px transparent inset !important;
+    -webkit-text-fill-color: #111827 !important; /* สี text */
+    transition: background-color 9999s ease-out 0s;
+  }
+
+  /* สำหรับ Firefox */
+  input:autofill {
+    @apply bg-transparent text-gray-700;
+    box-shadow: 0 0 0px 1000px transparent inset !important;
+  }
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  /* 🚩 บังคับตัวแปรหลักของ DayPicker ให้เป็นสีส้ม */
+  --rdp-accent-color: #F26522 !important;
+  --rdp-background-light: #fff5f0 !important;
+  --rdp-outline: none !important;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-kanit);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Kanit', sans-serif !important;
+}
+
+/* 🚩 ล้างบางสีน้ำเงิน DayPicker ให้เป็นส้มหยุดแบบ 100% */
+:root {
+  /* ล้างตัวแปรสีหลักของ Library ให้เป็นค่าว่างเพื่อไม่ให้สีน้ำเงินโผล่มาจ้า */
+  --rdp-accent-color: transparent !important;
+  --rdp-background-light: #fff5f0 !important;
+  --rdp-outline: none !important;
+}
+
+/* 🚩 ปรับสไตล์ปุ่มวันที่ (ลบไข่ดาวซ้อน) */
+.rdp-button {
+  border: none !important; /* ลบเส้นขอบสีน้ำเงินที่แม่เห็น */
+  outline: none !important;
+}
+
+/* 🚩 บังคับสีส้มเฉพาะวันที่ถูกเลือก */
+.rdp-day_selected, 
+.rdp-day_selected:focus-visible, 
+.rdp-day_selected:hover { 
+  background-color: #F26522 !important; /* สีส้มหลัก */
+  color: white !important;
+  border-radius: 50% !important; /* บังคับให้เป็นวงกลมเป๊ะๆ */
+  border: none !important; /* ป้องกันเส้นขอบโผล่ */
+}
+
+/* วันที่ "วันนี้" ให้เป็นสีส้มแต่ไม่มีพื้นหลัง */
+.rdp-day_today { 
+  color: #F26522 !important; 
+  font-weight: bold !important; 
+}
+
+/* ปุ่มเปลี่ยนเดือน */
+.rdp-nav_button {
+  color: #F26522 !important;
+}
+
+/* ปรับแต่งเส้นขอบ Select เมื่อเอาเมาส์วาง (Hover) */
+.ant-select:hover .ant-select-selector {
+  border-color: #F26522 !important;
+}
+
+/* ปรับแต่งเส้นขอบ Select เมื่อกดเลือก (Focus) */
+.ant-select-focused .ant-select-selector {
+  border-color: #F26522 !important;
+  box-shadow: 0 0 0 2px rgba(242, 101, 34, 0.1) !important;
+}
+
+/* ปรับแต่ง DatePicker เมื่อโฟกัส */
+.ant-picker-focused {
+  border-color: #F26522 !important;
+  box-shadow: 0 0 0 2px rgba(242, 101, 34, 0.1) !important;
+}
+
+/* ปรับแต่งสีพื้นหลังของรายการที่ถูกเลือกใน Dropdown */
+.ant-select-item-option-selected-content {
+  color: #F26522 !important;
+}
+
+/* --- เพิ่มเติมต่อจากเดิมใน globals.css --- */
+
+/* 1. สีเส้นขอบ DatePicker ตอน Hover */
+.ant-picker:hover {
+  border-color: #F26522 !important;
+}
+
+/* 2. สีตัวเลข "วันนี้" และวันที่ถูกเลือกในปฏิทินของ Ant Design */
+.ant-picker-cell-in-view.ant-picker-cell-today .ant-picker-cell-inner::before {
+  border-color: #F26522 !important;
+}
+
+.ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner {
+  background: #F26522 !important;
+}
+
+/* 3. สีของปุ่ม "ตกลง" หรือ "วันนี้" ใน DatePicker */
+.ant-picker-today-btn {
+  color: #F26522 !important;
+}
+
+/* 4. สีไฮไลท์ตอนเอาเมาส์วางบนตัวเลือกใน Dropdown */
+.ant-select-item-option-active {
+  background-color: #fff5f0 !important; /* ส้มอ่อนๆ */
+}
+
+/* 5. สีติ๊กถูกหรือตัวหนังสือที่เลือกแล้วใน Dropdown */
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: #fff5f0 !important;
+  color: #F26522 !important;
+  font-weight: 600;
+}
+
+/* ให้ลิงก์ใน sidebar ใช้สีตาม Tailwind/ของเดิม */
+a {
+  color: inherit;
+  text-decoration: none;
+}/*ส้มเพิ่ม*/
+
+html, body, .ant-app {
+  height: 100%;
+}
+
+
+/* --- ส่วนท้ายของ globals.css --- */
+
+/* ล้างสีพื้นฐานของ Link ทั้งหมดเพื่อไม่ให้เห็นสีฟ้า */
+a, a:hover, a:visited {
+  text-decoration: none !important;
+  color: inherit !important;
+}
+
+/* บังคับพฤติกรรม Sidebar: ถ้าไม่ใช่ตัวที่ Active (พื้นส้ม) ให้เป็นสีเทา */
+nav a:not([class*="bg-[#f26522]"]):hover {
+  background-color: #f3f4f6 !important; /* พื้นเทา gray-100 */
+  border-color: #e5e7eb !important;     /* ขอบเทา gray-200 */
+  color: #4b5563 !important;           /* ตัวหนังสือเทาเข้ม gray-600 */
+}
+
+/* ถ้าเมนูนั้น Active อยู่ (พื้นส้ม) ให้คงความส้มและตัวหนังสือขาวไว้ */
+nav a[class*="bg-[#f26522]"] {
+  background-color: #f26522 !important;
+  border-color: #f26522 !important;
+  color: white !important;
+}
+
+/* ปุ่ม Logout ด้านล่างให้ใช้พฤติกรรมสีเทาเหมือนกัน */
+.absolute.bottom-6 button:hover {
+  background-color: #f3f4f6 !important;
+  border-color: #e5e7eb !important;
+  color: #4b5563 !important;
+}

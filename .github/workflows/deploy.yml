@@ -1,0 +1,96 @@
+name: Build and Deploy ENGI Advisory
+
+on:
+  push:
+    branches: [ "main" ] # ให้ทำงานเมื่อมีการ "Push" โค้ดเข้าสาขา main
+  pull_request:
+    branches: [ "main" ] # ให้ทำงานเมื่อมีการสร้าง "Pull Request" มาที่ main
+
+env:
+  REGISTRY: ghcr.io # ระบุว่าจะเก็บ Docker Image ไว้ที่ GitHub Container Registry
+  IMAGE_NAME: ${{ github.repository }} # ชื่อ Image จะตั้งตามชื่อ Repo อัตโนมัติ
+
+# ขั้นตอนนี้คือ "ด่านแรก" ถ้าไม่ผ่าน ทุกอย่างจะหยุดทันที
+jobs:
+  # 1. เรียกใช้ Workflow สำหรับ Test ก่อน
+  quality-check:
+    uses: ./.github/workflows/tests.yml # ไปเรียกใช้ไฟล์ test.yml
+    secrets: inherit # ส่งต่อรหัสลับ (Secrets) ไปให้ไฟล์ test ใช้ด้วย
+
+  # ขั้นตอนนี้เปรียบเสมือนการแพ็กโค้ดของคุณลงกล่อง (Docker Image) แล้วส่งขึ้นหิ้ง (Registry)
+  # 2. Build Image เมื่อ Test ผ่าน
+  build:
+    needs: quality-check # ต้องรอให้ด่านแรก (Test) ผ่านก่อนถึงจะทำอันนี้ได้
+    runs-on: ubuntu-latest # ใช้เครื่อง Server ของ GitHub (Linux) เป็นตัว Build
+    permissions:
+      contents: read # อนุญาตให้อ่านโค้ด
+      packages: write # อนุญาตให้เขียน/ส่งไฟล์ขึ้น Registry
+
+    steps:
+      - name: Checkout code 
+        uses: actions/checkout@v4 # ดึงโค้ดจาก GitHub มาวางในเครื่อง Build
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3 # ล็อกอินเข้าที่เก็บ Image ของ GitHub
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }} # ใช้ชื่อเจ้าของ Repo
+          password: ${{ secrets.GITHUB_TOKEN }} # ใช้ Token ชั่วคราวที่ GitHub เจนให้
+
+      # Build Backend (Go)
+      - name: Build and push Backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend # ระบุว่า Dockerfile ของ Backend อยู่ในโฟลเดอร์นี้
+          push: ${{ github.event_name == 'push' }} # ถ้าเป็นการ Push ให้ส่งขึ้น Registry เลย
+          tags: | # ตั้งชื่อ Tag ให้ Image เช่น latest หรือเลข SHA ของคอมมิต
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:${{ github.sha }}
+
+      # Build Frontend (Next.js)
+      - name: Build and push Frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend # ระบุว่า Dockerfile ของ Frontend อยู่ในโฟลเดอร์นี้
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:${{ github.sha }}
+
+  # ขั้นตอนนี้คือการสั่งการระยะไกลไปยังเครื่อง Azure VM 
+  # 3. สั่ง Deploy ที่ Server
+  deploy:
+    needs: build # ต้องรอให้แพ็กของ (Build) เสร็จก่อน
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' # ทำเฉพาะตอน Push ลง Main เท่านั้น (PR ไม่ต้อง Deploy)
+
+    steps:
+      - name: Deploy to Azure VM
+        uses: appleboy/ssh-action@master # ใช้ปลั๊กอิน SSH เพื่อรีโมทเข้า Server
+        with:
+          host: ${{ secrets.SERVER_HOST }} # IP Server (20.2.92.57)
+          username: ${{ secrets.SERVER_USER }} # ชื่อ User (netnaphat)
+          key: ${{ secrets.SERVER_SSH_KEY }} # Private Key สำหรับล็อกอิน
+          script: | # ชุดคำสั่งที่จะไปรันบน Server จริงๆ
+            # 1. เข้าโฟลเดอร์งาน
+            cd /home/looktao/production || exit 1
+            
+            # 2. ดึงไฟล์ docker-compose.yml ล่าสุดจาก Git
+            git pull origin main
+            
+            # 3. ล็อกอิน Docker บน Server เพื่อให้สิทธิ์ดึง Image จาก GHCR
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            
+            # 4. ดึง Docker Image ตัวใหม่ล่าสุดที่เพิ่ง Build เสร็จมาจาก GHCR
+            docker compose pull
+
+            # 5. สั่งปิด Service เก่า (ถ้ามี)
+            docker compose down || true
+
+            # 6. ลบไฟล์ขยะและ Image เก่าๆ ที่ไม่ได้ใช้ทิ้ง (ประหยัดพื้นที่ Disk)
+            docker system prune -f
+
+            # 7. สั่งรันระบบทั้งหมด (Backend, Frontend, DB, Nginx) ขึ้นมาใหม่แบบ Background (-d)
+            docker compose up -d
+            
+            echo "Deployment Successful!"
